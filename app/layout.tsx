@@ -50,6 +50,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body
         className={css({
+          // Panda の preflight が body に height: 100% を当て、画面の高さで止まってしまうので戻す
+          height: "auto",
           minHeight: "full",
           display: "flex",
           flexDirection: "column",

@@ -1,6 +1,7 @@
-import { SITE_NAME } from "../../lib/siteMetadata";
+import { AUTHOR_NAME } from "../../lib/siteMetadata";
 import { css } from "../../styled-system/css";
 import { AppLink } from "./app-link";
+import { AutoHideHeader } from "./auto-hide-header";
 import { NavLink } from "./nav-link";
 
 const navItems = [
@@ -10,7 +11,7 @@ const navItems = [
 ];
 export function SiteHeader() {
   return (
-    <header className={css({ borderBottomWidth: "1", borderColor: "border.default" })}>
+    <AutoHideHeader>
       <div
         className={css({
           display: "flex",
@@ -25,7 +26,7 @@ export function SiteHeader() {
         })}
       >
         <AppLink href="/" className={css({ fontWeight: "bold" })}>
-          {SITE_NAME}
+          {AUTHOR_NAME}
         </AppLink>
         <nav aria-label="メインメニュー">
           <ul className={css({ display: "flex", gap: "16" })}>
@@ -37,6 +38,6 @@ export function SiteHeader() {
           </ul>
         </nav>
       </div>
-    </header>
+    </AutoHideHeader>
   );
 }

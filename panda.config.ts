@@ -17,6 +17,8 @@ export default defineConfig({
   globalCss: {
     ":root": {
       colorScheme: "light dark",
+      // 目次のジャンプや Tab の移動先が、固定したヘッダーの下に隠れないようにする
+      scrollPaddingBlockStart: "calc({spacing.48} + {spacing.16})",
       "--global-font-body": "{fonts.sans}",
       "--global-font-mono": "{fonts.mono}",
     },
