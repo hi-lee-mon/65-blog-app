@@ -21,5 +21,11 @@
       "selector": "code[class^='language-']",
       "rules": { "no-unknown-attr": false }
     }
-  ]
+  ],
+  "overrideMode": "merge",
+  "overrides": {
+    "**/*.mdx": {
+      "rules": { "html-standard/no-unclosed-element-at-eof": false }
+    }
+  }
 }
