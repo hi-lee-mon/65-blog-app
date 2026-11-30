@@ -62,7 +62,7 @@ export default async function Page({ params }: PageProps<"/tags/[tag]">) {
       <ul className={css({ display: "flex", flexDirection: "column", gap: "16" })}>
         {posts.map(({ slug, frontmatter }) => (
           <li key={slug}>
-            <PostCard slug={slug} title={frontmatter.title} date={frontmatter.date} />
+            <PostCard slug={slug} {...frontmatter} />
           </li>
         ))}
       </ul>

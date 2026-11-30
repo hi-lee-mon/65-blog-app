@@ -30,10 +30,12 @@ export async function generateMetadata({ params }: PageProps<"/posts/[slug]">): 
 
   return {
     title: post.frontmatter.title,
+    description: post.frontmatter.description,
     alternates: { canonical: `/posts/${slug}`, types: feedAlternateTypes },
     openGraph: {
       ...siteOpenGraph,
       type: "article",
+      description: post.frontmatter.description,
       publishedTime: post.frontmatter.date,
       url: `/posts/${slug}`,
     },

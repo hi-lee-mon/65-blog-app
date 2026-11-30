@@ -12,6 +12,8 @@ import remarkGfm from "remark-gfm";
 
 const SLUG_PATTERN = /^[a-z0-9-]+$/;
 const TAG_PATTERN = /^[a-z0-9]{1,18}$/;
+// 一覧のカードが長くなりすぎないよう、上限を決めておく
+const DESCRIPTION_MAX_LENGTH = 120;
 
 type ShikiTransformer = NonNullable<RehypeShikiOptions["transformers"]>[number];
 
@@ -23,17 +25,28 @@ const nameCodeBlock: ShikiTransformer = {
   },
 };
 
-const FrontmatterSchema = v.object({
+const NoteFrontmatterSchema = v.object({
   title: v.pipe(v.string(), v.nonEmpty()),
   date: v.pipe(v.string(), v.isoDate()),
   tags: v.pipe(v.array(v.pipe(v.string(), v.regex(TAG_PATTERN))), v.minLength(1), v.maxLength(5)),
 });
 
+// ふせんは本文がそのまま一覧に出るので、説明は記事にだけ求める
+const PostFrontmatterSchema = v.object({
+  ...NoteFrontmatterSchema.entries,
+  description: v.pipe(v.string(), v.nonEmpty(), v.maxLength(DESCRIPTION_MAX_LENGTH)),
+});
+
+type BaseFrontmatter = v.InferOutput<typeof NoteFrontmatterSchema>;
+
 function isFileNotFound(error: unknown) {
   return error instanceof Error && "code" in error && error.code === "ENOENT";
 }
 
-export function createPostReader(contentDir: string) {
+function createReader<T extends BaseFrontmatter>(
+  contentDir: string,
+  schema: v.GenericSchema<unknown, T>,
+) {
   async function readPostFile(slug: string) {
     const filePath = path.join(contentDir, `${slug}.mdx`);
     const file = new VFile({
@@ -41,7 +54,7 @@ export function createPostReader(contentDir: string) {
       value: await readFile(filePath, "utf8"),
     });
     matter(file, { strip: true });
-    const result = v.safeParse(FrontmatterSchema, file.data.matter);
+    const result = v.safeParse(schema, file.data.matter);
 
     if (!result.success) {
       throw new Error(
@@ -114,4 +127,12 @@ export function createPostReader(contentDir: string) {
   }
 
   return { getPost, getAllSlugs, getAllPosts, getAllTags, getPostsByTag };
+}
+
+export function createPostReader(contentDir: string) {
+  return createReader(contentDir, PostFrontmatterSchema);
+}
+
+export function createNoteReader(contentDir: string) {
+  return createReader(contentDir, NoteFrontmatterSchema);
 }

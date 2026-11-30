@@ -1,15 +1,25 @@
 import { css, cx } from "../../styled-system/css";
 import { AppLink } from "./app-link";
 import { linkStyle } from "./style/link";
+import { Tag } from "./tag";
 
 type PostCardProps = {
   slug: string;
   title: string;
   date: string;
+  description: string;
+  tags: string[];
   headingLevel?: "h2" | "h3";
 };
 
-export function PostCard({ slug, title, date, headingLevel = "h2" }: PostCardProps) {
+export function PostCard({
+  slug,
+  title,
+  date,
+  description,
+  tags,
+  headingLevel = "h2",
+}: PostCardProps) {
   const Heading = headingLevel;
 
   return (
@@ -32,6 +42,21 @@ export function PostCard({ slug, title, date, headingLevel = "h2" }: PostCardPro
           {title}
         </AppLink>
       </Heading>
+      <p className={css({ color: "fg.muted" })}>{description}</p>
+      <ul
+        className={css({
+          display: "flex",
+          flexWrap: "wrap",
+          gap: "8",
+          marginBlockStart: "4",
+        })}
+      >
+        {tags.map((tag) => (
+          <li key={tag}>
+            <Tag tag={tag} size="sm" />
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
