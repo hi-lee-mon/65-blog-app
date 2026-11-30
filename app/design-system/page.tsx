@@ -63,6 +63,8 @@ export default function Page() {
           slug="blog"
           title="65banseki.devを作ってみた"
           date="2026-11-06"
+          description="65banseki.dev を作る中でつまずいた canonical の設定、共有画像が消える問題、App Shell の扱いをまとめた。"
+          tags={["blog"]}
           headingLevel="h3"
         />
       </section>

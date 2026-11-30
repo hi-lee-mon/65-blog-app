@@ -1,13 +1,13 @@
 import path from "node:path";
 import { Metadata, ResolvingMetadata } from "next";
-import { createPostReader } from "../../lib/createPostReader";
+import { createNoteReader } from "../../lib/createPostReader";
 import { feedAlternateTypes, siteOpenGraph } from "../../lib/siteMetadata";
 import { css } from "../../styled-system/css";
 import { NoteCard } from "../_components/note-card";
 import { PageContainer } from "../_components/page-container";
 import { PageHeader } from "../_components/page-header";
 
-const { getAllPosts, getPost } = createPostReader(path.join(process.cwd(), "content", "notes"));
+const { getAllPosts, getPost } = createNoteReader(path.join(process.cwd(), "content", "notes"));
 
 export async function generateMetadata(
   _props: PageProps<"/notes">,

@@ -21,6 +21,9 @@ export function NavLink({ href, children }: NavLinkProps) {
         display: "inline-flex",
         alignItems: "center",
         minHeight: "24",
+        // 24px（WCAG 2.5.8 の最小）では指で押し損じやすいので、上下の余白で Apple HIG の 44pt ほど（27 + 8 + 8）にする
+        paddingBlock: "8",
+        textUnderlineOffset: "[0.25em]",
         _hover: { textDecoration: "underline" },
         "&[aria-current]": { fontWeight: "bold", textDecoration: "underline" },
       })}

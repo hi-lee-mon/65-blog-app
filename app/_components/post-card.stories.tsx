@@ -7,6 +7,8 @@ const meta = preview.meta({
     slug: "blog",
     title: "ブログを作り始めた",
     date: "2026-09-25",
+    description: "Next.js でブログを作り始めた理由と、最初に決めたことをまとめた。",
+    tags: ["blog", "nextjs"],
   },
 });
 

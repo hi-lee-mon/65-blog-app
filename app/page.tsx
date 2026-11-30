@@ -1,6 +1,6 @@
 import path from "node:path";
 import { Metadata } from "next";
-import { createPostReader } from "../lib/createPostReader";
+import { createNoteReader, createPostReader } from "../lib/createPostReader";
 import { feedAlternateTypes, SITE_NAME, siteOpenGraph } from "../lib/siteMetadata";
 import { css } from "../styled-system/css";
 import { AppLink } from "./_components/app-link";
@@ -13,7 +13,7 @@ import avatar from "./_assets/avatar.png";
 
 const LATEST_COUNT = 3;
 const postReader = createPostReader(path.join(process.cwd(), "content"));
-const noteReader = createPostReader(path.join(process.cwd(), "content", "notes"));
+const noteReader = createNoteReader(path.join(process.cwd(), "content", "notes"));
 
 export const metadata: Metadata = {
   alternates: { canonical: "/", types: feedAlternateTypes },
@@ -54,7 +54,7 @@ export default async function Home() {
         />
         <div>
           <h1 className={css({ textStyle: "heading.1" })}>{SITE_NAME}</h1>
-          <p>自分の手で試した記録を残しています。</p>
+          <p>フロントエンドを中心に技術的な記事を投稿しています。</p>
         </div>
       </header>
       <section aria-labelledby="latest-posts" className={css({ marginBlockEnd: "48" })}>
@@ -70,12 +70,7 @@ export default async function Home() {
         >
           {posts.map(({ slug, frontmatter }) => (
             <li key={slug}>
-              <PostCard
-                slug={slug}
-                title={frontmatter.title}
-                date={frontmatter.date}
-                headingLevel="h3"
-              />
+              <PostCard slug={slug} headingLevel="h3" {...frontmatter} />
             </li>
           ))}
         </ul>

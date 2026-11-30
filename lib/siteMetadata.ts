@@ -1,6 +1,7 @@
-export const SITE_NAME = "65banseki の技術ブログ";
 export const SITE_URL = "https://www.65banseki.dev";
 export const SITE_DESCRIPTION = "65banseki の技術ブログ。自分の手で試した記録を残しています。";
+export const AUTHOR_NAME = "65banseki";
+export const SITE_NAME = `${AUTHOR_NAME} の技術ブログ`;
 
 export const siteOpenGraph = {
   siteName: SITE_NAME,

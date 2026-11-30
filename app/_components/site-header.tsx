@@ -1,6 +1,7 @@
-import { SITE_NAME } from "../../lib/siteMetadata";
+import { AUTHOR_NAME } from "../../lib/siteMetadata";
 import { css } from "../../styled-system/css";
 import { AppLink } from "./app-link";
+import { AutoHideHeader } from "./auto-hide-header";
 import { NavLink } from "./nav-link";
 
 const navItems = [
@@ -10,22 +11,32 @@ const navItems = [
 ];
 export function SiteHeader() {
   return (
-    <header className={css({ borderBottomWidth: "1", borderColor: "border.default" })}>
+    <AutoHideHeader>
       <div
         className={css({
           display: "flex",
           flexWrap: "wrap",
-          alignItems: "baseline",
+          alignItems: "center",
           justifyContent: "space-between",
-          gap: "8",
+          columnGap: "16",
           maxWidth: "640",
           marginX: "auto",
           paddingX: "16",
-          paddingY: "16",
+          paddingY: "8",
         })}
       >
-        <AppLink href="/" className={css({ fontWeight: "bold" })}>
-          {SITE_NAME}
+        <AppLink
+          href="/"
+          className={css({
+            // 本文と同じ 16px だと、サイトの名前がメニューに埋もれる
+            fontSize: "20",
+            fontWeight: "bold",
+            lineHeight: "140",
+            // 上下の余白で、押せる高さを 44px（28 + 8 + 8）にする
+            paddingBlock: "8",
+          })}
+        >
+          {AUTHOR_NAME}
         </AppLink>
         <nav aria-label="メインメニュー">
           <ul className={css({ display: "flex", gap: "16" })}>
@@ -37,6 +48,6 @@ export function SiteHeader() {
           </ul>
         </nav>
       </div>
-    </header>
+    </AutoHideHeader>
   );
 }
