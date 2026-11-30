@@ -57,7 +57,6 @@ export default async function Page({ params }: PageProps<"/tags/[tag]">) {
           { href: "/tags", label: "タグ一覧" },
         ]}
         title={`タグ: ${tag}`}
-        current={tag}
       />
       <ul className={css({ display: "flex", flexDirection: "column", gap: "16" })}>
         {posts.map(({ slug, frontmatter }) => (

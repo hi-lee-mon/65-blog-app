@@ -18,7 +18,8 @@ export default defineConfig({
     ":root": {
       colorScheme: "light dark",
       // 目次のジャンプや Tab の移動先が、固定したヘッダーの下に隠れないようにする
-      scrollPaddingBlockStart: "calc({spacing.48} + {spacing.16})",
+      // ヘッダーは約 61px。64px では飛んだ先の見出しがヘッダーに貼り付いて見えるので、下に約 19px あける
+      scrollPaddingBlockStart: "calc({spacing.64} + {spacing.16})",
       "--global-font-body": "{fonts.sans}",
       "--global-font-mono": "{fonts.mono}",
     },
@@ -55,6 +56,8 @@ export default defineConfig({
         "50%": { opacity: "0.5" },
       },
     },
+    // 本文の 640 の左右に、目次を置ける余白ができる幅
+    breakpoints: { lg: "70rem" },
   },
   outdir: "styled-system",
 });

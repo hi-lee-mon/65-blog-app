@@ -3,10 +3,11 @@ import { defineTextStyles } from "@pandacss/dev";
 export const textStyles = defineTextStyles({
   heading: {
     1: {
-      value: { fontSize: "32", fontWeight: "bold", lineHeight: "150", letterSpacing: "1" },
+      // 大きい文字は行の間も大きく開くので、本文より詰めて2行目以降を1つの塊に見せる
+      value: { fontSize: "32", fontWeight: "bold", lineHeight: "140", letterSpacing: "1" },
     },
     2: {
-      value: { fontSize: "24", fontWeight: "bold", lineHeight: "150", letterSpacing: "2" },
+      value: { fontSize: "24", fontWeight: "bold", lineHeight: "140", letterSpacing: "2" },
     },
   },
   body: {
