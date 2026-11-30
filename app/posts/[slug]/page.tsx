@@ -4,11 +4,11 @@ import { notFound } from "next/navigation";
 import { Metadata } from "next";
 import { feedAlternateTypes, siteOpenGraph } from "../../../lib/siteMetadata";
 import { css } from "../../../styled-system/css";
-import { prose } from "./prose";
 import { Tag } from "../../_components/tag";
 import { Breadcrumb } from "../../_components/breadcrumb";
 import { PageContainer } from "../../_components/page-container";
 import { linkStyle } from "../../_components/style/link";
+import { prose } from "../../_components/style/prose";
 
 const toc = css({
   // タイトルと日付の組（間は 16）とは別の塊に見えるよう、記事の頭の gap 16 に足して 32 あける

@@ -47,6 +47,11 @@ export function SiteFooter() {
               RSS フィード
             </a>
           </li>
+          <li>
+            <AppLink href="/privacy" className={footerLink}>
+              プライバシーポリシー
+            </AppLink>
+          </li>
         </ul>
         <p>
           <small>© 2026 65banseki</small>
