@@ -54,7 +54,7 @@ export default async function Home() {
         />
         <div>
           <h1 className={css({ textStyle: "heading.1" })}>{SITE_NAME}</h1>
-          <p>自分の手で試した記録を残しています。</p>
+          <p>フロントエンドを中心に技術的な記事を投稿しています。</p>
         </div>
       </header>
       <section aria-labelledby="latest-posts" className={css({ marginBlockEnd: "48" })}>
