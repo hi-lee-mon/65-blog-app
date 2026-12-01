@@ -53,6 +53,17 @@ export const prose = css({
   "& li + li": { marginBlockStart: "4" },
   "& li::marker": { color: "fg.muted" },
   "& li > ul, & li > ol": { marginBlockStart: "4", marginBlockEnd: "0" },
+  // preflight が引用の字下げを消すので、左に線を引いて地の文と分ける
+  "& blockquote": {
+    // 太い線はここでしか使わないので、トークンを増やさず直接書く
+    borderInlineStartWidth: "[4px]",
+    borderColor: "border.default",
+    paddingInlineStart: "16",
+    color: "fg.muted",
+    marginBlockEnd: "24",
+  },
+  // 引用の中の段落の余白が、引用自身の余白と重ならないようにする
+  "& blockquote > p:last-child": { marginBlockEnd: "0" },
   "& pre": {
     // Shiki がテーマの背景色を style 属性で直接書き込むので、!important で面の色に置き換える
     background: "bg.surface !important",
@@ -80,7 +91,11 @@ export const prose = css({
     // 行をまたいだときに、枠が行末で開いたままにならず、行ごとに閉じた面になるようにする
     boxDecorationBreak: "clone",
   },
-  "& table": { inlineSize: "full", borderCollapse: "collapse", marginBlockEnd: "24" },
+  "& table": {
+    inlineSize: "full",
+    borderCollapse: "collapse",
+    marginBlockEnd: "24",
+  },
   "& th, & td": {
     borderWidth: "1",
     borderColor: "border.default",
