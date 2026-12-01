@@ -35,6 +35,7 @@
     "@axe-core/playwright": "4.14.1",
     "@markuplint/jsx-parser": "5.5.0",
     "@markuplint/mdx-parser": "5.5.0",
+    "@markuplint/ml-core": "5.5.0",
     "@markuplint/react-spec": "5.5.0",
     "@oxlint/plugins": "1.95.0",
     "@pandacss/dev": "2.6.0",
