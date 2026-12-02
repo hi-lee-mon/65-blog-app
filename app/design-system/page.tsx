@@ -34,7 +34,7 @@ export default function Page() {
     <div
       className={css({
         width: "full",
-        maxWidth: "640",
+        maxWidth: "672",
         marginX: "auto",
         paddingX: "16",
         paddingY: "48",

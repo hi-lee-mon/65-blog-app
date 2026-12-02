@@ -81,6 +81,7 @@ export const tokens = defineTokens({
     24: { value: "1.5rem" },
     192: { value: "12rem" },
     640: { value: "40rem" },
+    672: { value: "42rem" },
     full: { value: "100%" },
   },
 

@@ -6,7 +6,9 @@ export function PageContainer({ children }: { children: ReactNode }) {
     <div
       className={css({
         width: "full",
-        maxWidth: "640",
+        // これ以上広げないのは、WCAG 1.4.8（AAA）が日本語などの1行を40字までとしているから。
+        // Chromium は「。「」のような記号の並びを詰めるので、688 では41字の行ができる
+        maxWidth: "672",
         marginX: "auto",
         paddingX: "16",
         paddingY: "48",

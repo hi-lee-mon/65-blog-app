@@ -1,0 +1,142 @@
+---
+title: 画面遷移テストのやり方を考える
+
+date: 2026-12-02
+
+tags: [test]
+
+description: 画面遷移のテストはブラウザモード(Vitest)とE2Eのどちらに書けばよいのでしょうか。遷移に分岐があるかどうかで使い分ける考え方と、Storybookとnuqsでクエリパラメータの変化を確かめる書き方を紹介します。
+---
+
+この記事では画面遷移をどのテストで確かめるかを扱います。画面遷移はブラウザモードとE2Eのどちらか、または両方で確かめます。遷移に分岐があるならブラウザモードで網羅し、E2Eでは利用者のシナリオを確かめるついでに遷移も確かめます。後半ではNext.js・Storybook・nuqsを使ったアプリで、クエリパラメータの変化を確かめる書き方を紹介します。画面遷移のテストをどこに書けばよいか迷っている人に向けて書きました。
+
+## ブラウザモードとE2Eは確かめる範囲が違う
+
+ブラウザモードはテストを本物のブラウザの中で動かすVitestの機能です。StorybookのVitestアドオンを使うと、ストーリー（部品を特定の状態で表示した見本）をそのままブラウザモードのテストとして動かせます。部品を1つだけ取り出して動かすので、条件を変えながら何通りも試せます。
+
+E2E（End to End）テストは、アプリ全体を起動し、利用者と同じようにページを開いて操作するテストです。Playwrightなどの道具で書きます。
+
+## 遷移に分岐があるならブラウザモードで網羅する
+
+ログインしているかどうかで遷移先が変わるボタンのように、状態や入力によって遷移先が変わるなら、その遷移には分岐があります。分岐のある遷移はブラウザモードで確かめ、分岐をすべて網羅します。あとで紹介するparametersを使うと、ストーリーごとに条件を変えられるからです。
+
+## E2Eではシナリオを確かめる。遷移はついでに確かめる
+
+E2Eでは遷移を確かめること自体を目的にしません。ユースケース、つまり利用者がやりたいことの流れであるシナリオを確かめます。シナリオをたどる途中で遷移も確かめられているというイメージです。
+
+### 分岐のない遷移はE2Eに任せる
+
+リンクやボタンを押して単に`/about`ページに移るだけなら、ブラウザモードのテストは必要ありません。E2Eで確かめられるからです。
+
+ただし、E2Eを自動テストとして書いていないなら、リグレッション（それまで動いていた機能が、あとの変更で動かなくなること）のためにブラウザモードで書いておくとよいと思います。E2Eに書いたら移動させつつ、別の方が書かないようにコメントでE2Eで対応していると記載すると良さそうです。
+
+## Storybookとnuqsでクエリパラメータの変化を確かめる
+
+ここからはNext.js・Storybook・nuqsを使ったアプリでの実装例です。nuqsはURLのクエリパラメータをReactの状態のように読み書きできるライブラリです。nuqsには、テストのときに本物のURLの代わりに使う「NuqsTestingAdapter」があります。
+
+Storybookではdecoratorsの中に「NuqsTestingAdapter」を置きます。
+
+```tsx
+decorators: [
+  (Story, context) => (
+    <NuqsTestingAdapter
+      hasMemory
+      searchParams={context.parameters.nuqs?.searchParams}
+      onUrlUpdate={onUrlUpdate}
+    >
+      <Story />
+    </NuqsTestingAdapter>
+  ),
+],
+```
+
+各パラメータについては後述します。
+
+### searchParamsでクエリパラメータの初期値を渡す
+
+大事なのは`searchParams={context.parameters.nuqs?.searchParams}`の行です。parametersはストーリーごとに設定値を渡すStorybookの仕組みです。次のように書くと、ストーリーからクエリパラメータの初期値を決められます。
+
+```tsx
+export const Default = {
+  parameters: {
+    nuqs: {
+      searchParams: "?page=2&sort=name",
+    },
+  },
+};
+```
+
+decoratorsはstoryのparametersを`context.parameters`から受け取り、「NuqsTestingAdapter」に渡しています。分岐の数だけストーリーを作って初期値を変えてあげれば、story上で分岐を網羅できます。
+
+### hasMemoryで操作の結果を引き継ぐ
+
+「hasMemory」は、ストーリーの中で操作した結果を覚えておくための指定です。デフォルトでは、「NuqsTestingAdapter」は更新の結果を覚えていません。例えばplayの中でsetQueryを呼ぶとURLは書き換わりますが、次にsetQueryを呼んだときは、最初のsearchParamsを使ってクエリパラメータを組み立てるので1回目の変更は残りません。
+
+「hasMemory」を付けると前の更新の結果に次の更新を重ねていくので、続けて操作したときのURLの変化まで追えます。より実際の操作に近いテストができます。
+
+### onUrlUpdateで更新後のクエリパラメータを確かめる
+
+「onUrlUpdate」は、クエリパラメータが更新されたときに呼ばれる関数です。引数には次のような値が入ります。
+
+```tsx
+{
+  searchParams: URLSearchParams,
+  queryString: '?page=2',
+  options: {
+    history: 'push'
+  }
+}
+```
+
+テストでは「onUrlUpdate」をモックにしておけば、更新後のクエリパラメータを確かめられます。
+
+### 補足：見た目と一緒に見たい振る舞いはストーリーで確認して見た目と関係ない振る舞いはブラウザモード
+
+見た目が関係ないなら、ストーリーを作らずにVitestのBrowser Modeへ直接テストを書く手もあります。ただ、ストーリーとテストでファイルが分かれ、書き方も2通りになります。この記事では書き方ではなくテストの方法を紹介したく、1つにそろえてシンプルにするために振る舞いだけでもStorybookで確かめています。
+PresentationalはStorybookで確認し、Containerが持つ振る舞いはBrowser Modeで確認するイメージです。
+
+### 雑談:Storybook v11リリースとCSF4の実験的機能test
+
+2026/12/01に[Storybook v11がリリースされました](https://storybook.js.org/blog/storybook-11/)。
+
+v11からはCSF4が正式に使えるようになりました。CSF4ではstoryの書き方が結構変わります。
+
+CSF4で使える機能の中で特に注目しているのが「[test](https://storybook.js.org/docs/writing-stories/csf/api#storytest)」というメソッドです。ただし、testはまだ実験的な機能で、使うには`.storybook/main.ts`の`features`で`experimentalTestSyntax`を有効にする必要があります。
+
+testはstoryから生えていて次のように使います。
+
+```tsx
+import { expect } from "@storybook/test";
+
+export const PrimaryDisabled = Primary.extend({ args: { disabled: true } });
+
+PrimaryDisabled.test("should be disabled", async ({ canvas, userEvent, args }) => {
+  const button = await canvas.findByRole("button");
+  await userEvent.click(button);
+
+  await expect(button).toHaveAttribute("aria-disabled", "true");
+  await expect(args.onClick).not.toHaveBeenCalled();
+});
+```
+
+以前までのstorybookではstoryのtestを書くためにplayを使っていました。playは1つのstoryに対して1つしか書けません。1つのstoryに対して複数のテストを書きたいときはコメントアウトでテストを分割してみたり、step関数でいい感じに分けるみたいな書き方が必要でした。もしくはテスト専用のstoryを作るという手もあります。
+
+コメントだけの分割は可読性が悪く、stepの分割は使い方が間違っている気がします。テスト専用のstoryは見やすくパラレル実行できるので嬉しいですが、同じstoryが量産されるのがイケてない。
+
+それを解決するのが「testメソッド」です。これは1つのstoryに対して複数のテストが書けます。またサイドバーに畳まれて表示されるのでstoryの表示はこれまでどおり見やすいのも地味に嬉しいです。
+
+## まとめ
+
+画面遷移をどのテストで確かめるかは、遷移に分岐があるかどうかで決めます。
+
+| 遷移       | ブラウザモード                          | E2E                      |
+| ---------- | --------------------------------------- | ------------------------ |
+| 分岐がある | 分岐を網羅する                          | シナリオの途中で確かめる |
+| 分岐がない | E2Eを自動テストにしていないときだけ書く | シナリオの途中で確かめる |
+
+nuqsを使う画面では「NuqsTestingAdapter」の`searchParams`でクエリパラメータの初期値を渡し、「onUrlUpdate」をモックにして更新後の値を確かめます。
+
+## 参考文献
+
+- nuqs「[Testing](https://nuqs.dev/docs/testing)」（2026-12-02参照）
+- Storybook「[Vitest addon](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon)」（2026-12-02参照）

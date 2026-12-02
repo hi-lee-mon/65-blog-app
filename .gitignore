@@ -36,3 +36,4 @@ storybook-static/
 # Playwright の検査の出力（失敗時のスクリーンショットと HTML レポート）。実行のたびに変わるので追跡しない
 test-results/
 playwright-report/
+.playwright-mcp
