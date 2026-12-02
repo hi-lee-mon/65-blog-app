@@ -19,7 +19,7 @@ export function SiteHeader() {
           alignItems: "center",
           justifyContent: "space-between",
           columnGap: "16",
-          maxWidth: "640",
+          maxWidth: "672",
           marginX: "auto",
           paddingX: "16",
           paddingY: "8",

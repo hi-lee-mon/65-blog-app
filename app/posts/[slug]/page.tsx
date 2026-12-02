@@ -23,8 +23,8 @@ const toc = css({
     position: "fixed",
     // ヘッダー（約 61px）が出てきても重ならない高さ
     top: "[calc({spacing.48} + {spacing.32})]",
-    insetInlineStart: "[calc(50% + {sizes.640} / 2 + {spacing.32})]",
-    width: "[calc(50% - {sizes.640} / 2 - {spacing.48} - {spacing.16})]",
+    insetInlineStart: "[calc(50% + {sizes.672} / 2 + {spacing.32})]",
+    width: "[calc(50% - {sizes.672} / 2 - {spacing.48} - {spacing.16})]",
     // 見出しが多くても画面からはみ出さず、目次の中でスクロールできるようにする
     maxHeight: "[calc(100dvh - {spacing.48} - {spacing.48})]",
     overflowY: "auto",

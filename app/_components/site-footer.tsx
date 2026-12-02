@@ -17,7 +17,7 @@ export function SiteFooter() {
           display: "flex",
           flexDirection: "column",
           gap: "8",
-          maxWidth: "640",
+          maxWidth: "672",
           marginX: "auto",
           paddingX: "16",
           paddingY: "16",

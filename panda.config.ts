@@ -56,8 +56,8 @@ export default defineConfig({
         "50%": { opacity: "0.5" },
       },
     },
-    // 本文の 640 の左右に、目次を置ける余白ができる幅
-    breakpoints: { lg: "70rem" },
+    // 本文の 672 の左右に、目次を置ける余白ができる幅
+    breakpoints: { lg: "72rem" },
   },
   outdir: "styled-system",
 });
