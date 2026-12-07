@@ -1,0 +1,266 @@
+---
+title: リンターとフォーマッターに任せるもの、レビューに残すもの
+
+date: 2026-12-07
+
+tags: [test, qa, lint]
+description: レビューで書式や書き方の指摘をし合っていませんか。リンターとフォーマッターは決めたルールと書式をコードを動かさずにチェックします。その範囲からツールに任せるものと、レビューと動的テストに残すものを分けます。
+---
+
+記事「[テストを静的テストと動的テストに分けて開発を加速させる](/posts/split-static-and-dynamic-testing)」では型チェック、リンター、フォーマッターを静的テストのツールとして紹介しました。記事「[TypeScriptの型チェックで減らせるテスト、減らせないテスト](/posts/tests-type-checking-can-replace)」では、そのうち型チェックに任せられる範囲を考えました。今回は残りの2つのツールに任せるものと、レビューと動的テストに残すものを分けていきます。リンターやフォーマッターを入れていてもレビューで何を指摘するかと結びつけて考えたことがない開発者を想定しています。
+
+## レビューで6件直したのに、なぜ売り切れた瞬間に画面が止まったのだろうか？
+
+自販機のタッチパネル画面に、飲み物を選ぶボタンを作ったとします。コンポーネントの名前は`DrinkButton`です。売っている時はボタンを表示し、押すたびに選んだ本数を1本ずつ増やします。売り切れの時は「お茶は売り切れ」のように表示します。
+
+上記仕様のコンポーネントとテストを書いて、レビューに出しました。プロジェクトにはリンターとフォーマッターをまだ入れていません。
+
+```tsx
+// mistakes/in-review/DrinkButton.tsx
+import { useState } from "react";
+
+type DrinkButtonProps = {
+  name: string;
+  soldOut: boolean;
+};
+
+export const DrinkButton = ({ name, soldOut }: DrinkButtonProps) => {
+  const [count, setCount] = useState(0);
+  if (soldOut) return <p>{name}は売り切れ</p>;
+
+  const [selected, setSelected] = useState(false);
+  const label = `${name}（${count}本）`;
+  const select = () => {
+    setSelected(true);
+    setCount(count + 1);
+  };
+
+  return (
+    <button type="button" aria-pressed={selected} onClick={select}>
+      {name}（{count}本）
+    </button>
+  );
+};
+```
+
+テストはStorybookのstoryと`play`関数で書き、Vitestを使って実際のブラウザーで動かしています。売っている時と売り切れの時を1つずつ確かめるテストです。(Storybookはコンポーネントを1つずつ表示して確かめるツールです。storyはコンポーネントに渡す値を決めた表示の1つで、`play`関数にはその表示で行う操作と確かめることを書きます。)
+
+```tsx
+// mistakes/in-review/DrinkButton.stories.tsx
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
+import { DrinkButton } from "./DrinkButton";
+
+const meta = {
+  component: DrinkButton,
+  args: { name: "お茶", soldOut: false },
+} satisfies Meta<typeof DrinkButton>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Selling: Story = {
+  name: "売っているとき、押すと選んだ本数が1本増える",
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "お茶（0本）" }));
+
+    await expect(canvas.getByRole("button", { name: "お茶（1本）" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  },
+};
+
+export const SoldOut: Story = {
+  name: "売り切れのとき、「お茶は売り切れ」と表示される",
+  args: { soldOut: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("お茶は売り切れ")).toBeVisible();
+  },
+};
+```
+
+レビューでは次の6件の指摘がありました。
+
+1. 「インデントがそろっていません」「引用符をそろえてください」といった書式の指摘が5件
+2. 「使っていない変数があります」という指摘が1件
+
+6件を直してマージしました。直したのは書式と、使っていない変数`label`だけです。2つのテストも通っています。
+
+ところがリリースした後、ボタンを表示している間にお茶が売り切れると画面がエラーで止まることがわかりました。原因は2つ目の`useState`の位置です。売り切れの時に抜ける`return`の後でuseStateを呼んでいました。(`useState`はコンポーネントに状態を持たせるReactのAPIです。)
+
+レビューの6件は書式と書き方の指摘でした。画面が止まる原因もコードの書き方にありました。同じ書き方ですが、画面が止まる原因の指摘は漏れてしまいました。
+
+## リンターはルールにした書き方のミスを検出する
+
+6件のレビュー指摘と指摘漏れは、どちらもツールで検出できます。
+
+リンターは決めたルールをもとにコードの書き方のミスを検出するツールです。この記事の例のコードではリンターにOxlintを使っています。
+
+先程のレビューに出したコードをOxlintにかけると次の2件で落ちます。(例のコードの設定ではフックの決まりのルールを有効にしています。デフォルト設定との違いは「よくある誤解と限界」で書きます。)
+
+```
+12:35  error  React Hook "useState" is called conditionally. React Hooks must be called in the exact same order in every component render.  react-hooks(rules-of-hooks)
+13:9   error  Variable 'label' is declared but never used. Unused variables should start with a '_'.  eslint(no-unused-vars)
+```
+
+2件目はレビューで指摘された使っていない変数です。1件目はレビューで指摘されなかった画面が止まる原因です。
+
+1件目のルールは、Reactのフックの決まりを守っているかをチェックしています。Reactの公式の文書「Rules of Hooks」はフックを条件分岐やループの中で呼ばないことと、条件によって抜ける`return`の後で呼ばないことを決めています。理由は「State: A Component's Memory」のページに書かれています。
+
+> Hooks rely on a stable call order on every render of the same component.
+>
+> (日本語訳)フックは同じコンポーネントを描画するたびに、呼び出しの順番が変わらないことを前提にしています。
+
+`DrinkButton`は売り切れの時、2つ目の`useState`を呼ぶ前に`return`します。表示している間に売り切れに変わると前の描画では2回呼んでいたフックが1回になります。例のコードで表示したまま在庫を切り替えてみると、Reactは次のエラーを出して画面が止まりました。
+
+```
+Rendered fewer hooks than expected. This may be caused by an accidental early return statement.
+```
+
+売り切れから補充された時は逆にフックが1回から2回に増えて、「Rendered more hooks than during the previous render.」というエラーで止まります。
+
+記事の始めに書いた2つのテストは売っている状態と売り切れの状態を、それぞれ最初から表示していました。表示したまま在庫が変わるケースは試していないので、どちらも通ります(動的テストは用意したパターンしか見られないのでした。)。記事「[テストを静的テストと動的テストに分けて開発を加速させる](/posts/split-static-and-dynamic-testing)」で紹介したJSTQBのシラバスの言葉を借りると動的テストでは「到達しにくい」パスです。リンターはこうしたパスのバグを、動かさずにコードを書いた時点で検出します。
+
+直すには2つ目の`useState`を`return`より前に移します。リンターにESLintを使っているなら、Reactが公式に出しているプラグインのeslint-plugin-react-hooksで同じミスを検出できます(「Rules of Hooks」)。(プラグインはESLintにルールを追加するパッケージです。自分でルールを作らなくても定番のルールはプラグインとして提供されることが多いので、自作する前にまずはチェックすると良いでしょう。)
+
+2件目の使っていない変数はTypeScriptの設定の`noUnusedLocals`を有効にすると、型チェックでも`error TS6133`で検出されます。型チェックとリンターの両方で検出できるミスは、どちらか一方に任せるのが良いと考えています。設定を変える時に変える場所が1か所で済みます。
+
+## フォーマッターは書式をそろえて、レビューから書式の指摘をなくす
+
+レビューの6件のうち残りの5件は書式の指摘でした。書式はフォーマッターに任せられます。
+
+例のコードではフォーマッターにOxfmtを使っています。レビューに出したコードを、ファイルを書き換えずに書式のずれだけをチェックするオプション(`--check`)で実行すると次のメッセージで落ちます。
+
+```
+Format issues found in above 1 files. Run without `--check` to fix.
+```
+
+`--check`を付けずに実行するとインデントと引用符とセミコロンがそろいます。
+
+書式は人が指摘し合うと議論になりやすいところです。『フロントエンドテスト入門』は3.2.1節の「Prettierとは」で、インデントのスペース数やセミコロンの有無の好みは個人的な信条に根ざすことも多く、議論が平行線になりがちだと書いています。フォーマッターのPrettierは「設定オプションを最小限に抑えることで、フォーマットに関する議論を減らす設計になっています」。
+
+Googleの開発の進め方をまとめた書籍『Software Engineering at Google』も、第8章「[Style Guides and Rules](https://abseil.io/resources/swe-book/html/ch08.html)」の「Code Formatters」で次のように書いています。
+
+> When formatting is done the same way every time, it becomes a non-issue during code review, eliminating the review cycles that are otherwise spent finding, flagging, and fixing minor style nits.
+>
+> (日本語訳)書式がいつも同じやり方でそろえられていれば、コードレビューで問題にならなくなり、細かいスタイルの指摘を見つけて、伝えて、直すために費やしていたレビューの往復がなくなります。
+
+『ソフトウェアテスト徹底指南書』(以下、『徹底指南書』)も24.2節の「レビューの流れ」で、レビューの定番の失敗パターンの1つに「些細な表現や書式設定に時間を消費させる」を挙げています。レビューの事前の準備としてはスタイルチェッカーを使って軽微な問題を解消しておくことを挙げています。(スタイルチェッカーはコーディング規約などの書き方を守っているかをチェックするツールです。)
+
+（最近はAIの台頭によってこの考え方に近い対応が広がっている印象があります。例えば変数名や処理を書く位置、条件分岐は書き方によって認知負荷が高まるため、指摘することが必須でした。しかし、コードの読み書きを人間が積極的に行わなくても良くなり、AI任せになったことで人間の認知負荷を下げるためのさきほどのような指摘が減りました。AIがおかしな動きをしない書き方になっていればヨシッ！として自律的に動いてもらいます。これで指摘が減るので、いわゆるhuman in the loopを回避します。もしAIが書いたコードでAIがおかしな動きをすることを観測したのであれば、あらかじめ狙い撃ちでlintルールやエージェント機能のhook、AGENT.mdなどを宣言しhuman in the loopを回避します。）
+
+ただ、フォーマッターはバグを検出しません。Prettierの公式の文書「Prettier vs. Linters」はリンターのルールを次の2つに分けています。
+
+1. 書式のルール
+2. コードの品質のルール
+
+品質のルールについてPrettierは何もしないと書き、次のようにまとめています。
+
+> In other words, use Prettier for formatting and linters for catching bugs!
+>
+> (日本語訳)つまり、書式にはPrettierを、バグを見つけるにはリンターを使いましょう。
+
+リンターにも書式のルールがあるとフォーマッターとぶつかります。『フロントエンドテスト入門』は3.3.7節の「ESLintとPrettierの併用」で、ESLintの書式のルールとPrettierが競合する例を書き、「フォーマットはPrettierに、コード品質のチェックはESLintに」と役割を分けています。ESLintも2023年に書式のルールを非推奨にし、書式にはフォーマッターを使うように勧めています(ESLint「Deprecation of formatting rules」)。Biomeもしくは、oxlint & oxfmtを使えばここら辺は迷うことはないでしょう。
+
+`--check`はCIで書式のずれを止める検査にもなります。『フロントエンドテスト入門』は3.2.3節の「Prettierの実行」で、`--check`は「CIパイプラインでフォーマットの統一をチェックする際に便利です」と書いています。(CIは変更を入れるたびに検査やテストを自動で回す仕組みです。)
+
+## レビューで繰り返し指摘していることはルールにする
+
+リンターもフォーマッターも、一度ルールや書式を決めれば、人が言わなくてもチェックされます。ここが静的解析ツールが動的テストやレビューとの違いだと考えています。
+
+動的テストが確かめるのはテストを書いた場所だけです。静的テストのレビューも指摘する人が気づかなければ通ってしまいます。リンターのルールはチェックする対象に入っていれば、後から追加したファイルにも同じように適用されます。
+
+『Software Engineering at Google』は第8章の「Applying the Rules」で、ルールをツールで強制する理由を次のように書いています。
+
+> Automated rule enforcement ensures that rules are not dropped or forgotten as time passes or as an organization scales up.
+>
+> (日本語訳)ルールをツールで自動的に強制すれば、時間が経っても、組織が大きくなっても、ルールが抜け落ちたり忘れられたりしません。
+
+同じ節では続けて、新しく入った人はまだルールを全部は知らないかもしれない、とも書いています。
+
+これは現在のAI時代ではとても有効な考え方です。AIは常にプロジェクトの内容を知りません。contextをリセットすればその時点ですべて吹き飛びます。ですので静的解析ツール全般との相性が良いといえます。
+
+レビューで同じ指摘を繰り返しているなら、その指摘をリンターのルールにできないかを考えます。既にあるルールで書けなければ自分でルールを書くこともできます。記事「[テストを静的テストと動的テストに分けて開発を加速させる](/posts/split-static-and-dynamic-testing)」では認証のための関数をimportしていなければエラーにするルールの例を紹介しました。自分でルールを書く時の考え方は別の記事で書きます。
+
+リンターとフォーマッターも、型チェックと同じく、テストとは別にCIで回します。落ちたら変更を取り込めないようにしておけばルールにしたことはレビューで言わなくても守られます。
+
+リンターとフォーマッターに任せるとレビューで確認するものは次のように分かれると考えています。
+
+- リンターとフォーマッターに任せるもの
+  - 書式と、ルールにできる書き方のミスです。人が言わなくてもいつも同じようにチェックされます。
+- レビューに残すもの
+  - ルールにできないものです。仕様どおりに作られているか、名前が意図を伝えているか、といった点です。動かした時の値や画面の変化は動的テストで確かめます。(あとで変えづらいドメインに関する命名やテーブル名、ユビキタス言語は人間側で決めると良いです)
+
+## よくある誤解と限界
+
+### リンターを入れれば、ミスを検出できる？
+
+リンターは有効にしたルールしかチェックしません。記事の始めにレビューに出したコードを、設定ファイルを置かずにOxlint 1.96.0にかけると出たのは使っていない変数の警告1件だけでした。フックの決まりのルールは検出されません。警告だけなのでコマンドは成功を表す終了コード0で終わります。CIで回していても止まりません。
+
+例のコードでは設定ファイル`.oxlintrc.json`でcorrectnessの分類をエラーにし、`react`プラグインと次の2つのルールを有効にしています。
+
+1. `react/rules-of-hooks`
+2. `typescript/no-explicit-any`
+
+デフォルトで有効なルールはツールやバージョンによって違います。
+
+### `any`を使っても、型チェックで守れている？
+
+記事「[TypeScriptの型チェックで減らせるテスト、減らせないテスト](/posts/tests-type-checking-can-replace)」では引数を`any`にしたり、テストで`as any`を付けたりすると、型チェックが黙ってしまうことを書きました。『徹底指南書』は24.3節の「静的解析を効率的に行うための前提」で次のように書いています。
+
+> 静的解析のチェックは、意図的に騙し回避できるものが多いです。
+
+書籍は続けて静的解析を騙すようなテクニックは「チームのルールとして制限するのが有効です」と書いています。`any`ならリンターのルールで制限できます。例のコードで有効にしている`typescript/no-explicit-any`は`any`を使うとエラーにします。型チェックの記事の始めに書いたお釣りの関数とテストはこのルールでそれぞれ2件ずつ落ちます。このルールもOxlintのデフォルト設定では有効になっていません。
+
+## まとめ
+
+ポイントをまとめます。
+
+- リンターはルールにした書き方のミスを、コードを動かさずに検出します。動的テストでは到達しにくいパスのバグもコードを書いた時点で見つかります。
+- フォーマッターはバグを検出しません。書式をそろえて、レビューから書式の指摘をなくします。
+- `any`のような型チェックを黙らせる書き方はリンターのルールで制限します。
+
+レビューで指摘を書く時や、リンターとフォーマッターの設定を決める時は次の4つの問いを順に考えます。
+
+1. **指摘したいのは書式か。**
+   - フォーマッターに任せて、レビューでは指摘しません。
+   - リンターに書式のルールが入っているなら外し、書式はフォーマッターだけに任せます。
+2. **同じ指摘を繰り返していないか。**
+   - 繰り返しているならリンターのルールにできないかを考えます。まず既にあるルールやプラグインを探し、無ければ自分で書くことも考えます。
+   - 型チェックでも検出できるミスなら、どちらか一方に任せます。
+3. **そのルールは有効になっているか。**
+   - リンターは有効にしたルールしかチェックしません。確かめたいルールが有効になっているかと、落ちた時にCIが止まるかを確認します。
+4. **ルールにできないことか。**
+   - 仕様どおりに作られているかや、名前が意図を伝えているかはレビューで確認します。動かした時の値や画面の変化は動的テストで確かめます。
+
+記事の始めに書いたレビューの6件のうち書式の5件は1つ目の問い「指摘したいのは書式か」にあたり、フォーマッターに任せればレビューに出てこなくなります。使っていない変数の1件はリンターにも型チェックにも既にあるルールで検出できる指摘です。
+
+2つ目の問い「同じ指摘を繰り返していないか」の下に書いたとおり、どちらか一方に任せます。画面が止まる原因はOxlintをデフォルト設定のまま入れただけでは検出できません。
+
+3つ目の問い「そのルールは有効になっているか」のとおりフックの決まりのルールを有効にしたリンターなら、コードを書いた時点で検出します。
+
+レビューで時間を使うべきだったのは、4つ目の問い「ルールにできないことか」にあたる点です。例えば売り切れの時に何を表示するかが仕様どおりかです。
+
+## 次に読む
+
+- [テストを静的テストと動的テストに分けて開発を加速させる](/posts/split-static-and-dynamic-testing)
+  - 静的テストと動的テストの違いと、型チェック、リンター、フォーマッターの紹介
+- [TypeScriptの型チェックで減らせるテスト、減らせないテスト](/posts/tests-type-checking-can-replace)
+  - 型チェックに任せるものと、動的テストに残すもの。`any`と`as any`を使う危うさ
+- [wip:lintでテストの代わりに規約を守る]
+  - 自分でリンターのルールを書いて、チームの決まりを守る
+- [wip:シフトレフト]
+  - リンターとフォーマッターをエディター、手元、CIのどこで回すか
+
+## 参考文献
+
+- 井芹洋輝『ソフトウェアテスト徹底指南書 ～開発の高品質と高スピードを両立させる実践アプローチ』技術評論社。24.2節、24.3節
+- 永井洸気『基本からしっかり学ぶフロントエンドテスト入門』技術評論社。3.2.1節、3.2.3節、3.3.7節
+- Titus Winters, Tom Manshreck, Hyrum Wright編『Software Engineering at Google』O'Reilly Media。第8章「[Style Guides and Rules](https://abseil.io/resources/swe-book/html/ch08.html)」(Shaindel Schwartz著)(2026-12-07参照)
+- JSTQB「[テスト技術者資格制度Foundation Levelシラバス](https://jstqb.jp/dl/JSTQB-SyllabusFoundation_VersionV40.J02.pdf)」Version 4.0.J02(2026-12-01参照)。3.1.3項
+- React「[Rules of Hooks](https://react.dev/reference/rules/rules-of-hooks)」(2026-12-07参照)
+- React「[State: A Component's Memory](https://react.dev/learn/state-a-components-memory)」(2026-12-01参照)
+- Prettier「[Prettier vs. Linters](https://prettier.io/docs/comparison)」(2026-12-01参照)
+- ESLint「[Deprecation of formatting rules](https://eslint.org/blog/2023/10/deprecating-formatting-rules/)」(2026-12-01参照)
+- Oxlint 1.96.0の`oxlint --help`と`oxlint --rules`(2026-12-07に実行)
