@@ -125,5 +125,8 @@ export const prose = css({
     borderColor: "border.default",
     padding: "8",
     textAlign: "start",
+    // 「JIS X 25010:2013(ISO/IEC 25010:2011)」のように空白のない英数字が続くと、表が狭い画面からはみ出す。
+    // break-word にしないのは、表の列の最小幅を計算するときに効かず、はみ出しが直らないから
+    overflowWrap: "anywhere",
   },
 });
