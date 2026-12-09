@@ -77,6 +77,30 @@ export const prose = css({
     fontSize: "14",
     lineHeight: "170",
   },
+  // Mermaid の図（lib/rehypeMermaid.ts）。色は beautiful-mermaid が公開している CSS 変数に、トークンで渡す。
+  // 横に広い図は、横スクロールではなく縮めて収める。スクロールにすると全体を一度に見渡せないため
+  "& .mermaid": {
+    display: "block",
+    maxInlineSize: "full",
+    blockSize: "auto",
+    marginInline: "auto",
+    marginBlockEnd: "24",
+    "--bg": "{colors.bg.default}",
+    "--fg": "{colors.fg.default}",
+    "--muted": "{colors.fg.muted}",
+    "--surface": "{colors.bg.surface}",
+    // 線と枠は、図の形を見分けるのに要るので、背景と 3:1 以上の差がある色にする（WCAG 1.4.11）
+    "--line": "{colors.border.default}",
+    "--border": "{colors.border.default}",
+    "--accent": "{colors.fg.default}",
+    // 内部の変数なので本来は触らないが、既定では文字色を 25% に薄めた色になり、文字のコントラストが 4.5:1 を割る。
+    // クラス図の「+」「:」や、ER 図の「(no attributes)」に使われている。
+    // Panda の CSS はカスケードレイヤーの中にあり、レイヤーの外にある SVG の <style> に負けるので !important を付ける
+    "--_text-faint": "{colors.fg.muted} !important",
+  },
+  // SVG の <style> が書体を Inter に決めているので、上と同じ理由で !important を付ける
+  "& .mermaid text": { fontFamily: "sans !important" },
+  "& .mermaid .mono": { fontFamily: "mono !important" },
   "& code": { letterSpacing: "0" },
   // 地の文に混ざったコードは、書体が違うだけでは見分けにくいので、小さな面に載せる
   "& :not(pre) > code": {

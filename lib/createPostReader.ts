@@ -8,6 +8,7 @@ import { matter } from "vfile-matter";
 import * as v from "valibot";
 import rehypeSlug from "rehype-slug";
 import { rehypeCollectHeadings } from "./rehypeCollectHeadings";
+import { rehypeMermaid } from "./rehypeMermaid";
 import remarkGfm from "remark-gfm";
 
 const SLUG_PATTERN = /^[a-z0-9-]+$/;
@@ -76,6 +77,8 @@ function createReader<T extends BaseFrontmatter>(
           rehypeSlug,
           remarkGfm,
           rehypeCollectHeadings,
+          // Shiki より後に置くと、Mermaid のコードが先に色付きのコードブロックになってしまう
+          rehypeMermaid,
           [
             rehypeShiki,
             {
