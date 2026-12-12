@@ -219,7 +219,7 @@ Vitestのドキュメントは順番をばらばらにする設定の`sequence.s
 vitest run --sequence.shuffle --sequence.seed=3
 ```
 
-## 待つ処理をテストから渡せるようにすれば、速く流せる
+## 待つ処理を引数で置き換えられるようにして爆速テストにする
 
 ここまでは、3つ目の隔離の性質を見てきました。最後に、2つ目の実行時間が短いことも、前の節で直した自販機で考えてみます。お茶が取り出し口に落ちるまで1秒待つ処理を、この自販機に足したとします。
 
@@ -276,6 +276,7 @@ test("100円を入れてお茶を買うと、在庫が1本減る", async () => {
 // vending-machine.ts
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+// 引数でwaitを受け取る。呼び出し側で引数を指定しなければsleepが動く
 export const createVendingMachine = (wait = sleep) => {
   let stock = 0;
 
