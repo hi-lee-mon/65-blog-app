@@ -44,6 +44,7 @@ description: 仕様の抜けがリリースの後に見つかると、仕様1行
 
 ```mermaid
 flowchart LR
+  accTitle: テストからのフィードバックを受け取る時期を左へずらす図
   spec[仕様を書く] --> impl[実装する] --> test[テストする] --> release[リリースする]
   test -. フィードバックを受け取る時期を左へずらす .-> spec
 ```
