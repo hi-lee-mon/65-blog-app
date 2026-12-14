@@ -1,0 +1,339 @@
+---
+title: 偽陽性を理解する
+
+date: 2026-12-14
+
+tags: [test, unittest, vitest]
+
+description: リファクタリングしただけでテストが落ちることがあります。テストが「間違った理由」で落ちる偽陽性とは何か、なぜ起きるのか、どう直すのかを、実際に落ちるコードで説明します。
+---
+
+この記事では、テストが「間違った理由」で落ちるとは、どういうことかを扱います。単体テストの目的を扱った記事「[プロジェクトを成長させたいならテストを書こう](/posts/unit-tests-for-sustainable-growth)」では、質の悪いテストの1つ目に「間違った理由で、頻繁に失敗するテスト」を挙げました。間違った理由がわかると、テストが落ちた時に、本当に壊れたのか、テストの書き方のせいで落ちたのか、を見分けられます。振る舞いを変えずに、コードの中を整理しただけでテストが落ちて困っている開発者に向けて書きます。
+
+## 値段は変わっていないのに、なぜテストが落ちたのか？
+
+自販機に、電子マネーで払うと2%引きになる機能を作ったとします。割引の額を出す`discount`と、値段を計算する`calculatePrice`を書きました。
+
+```ts
+// discount.ts
+export const discount = (price: number, percent: number): number =>
+  Math.floor((price * percent) / 100);
+```
+
+```ts
+// price.ts
+import { discount } from "./discount";
+
+export type Payment = "cash" | "e-money";
+
+export const discountPercents: Partial<Record<Payment, number>> = {
+  "e-money": 2,
+};
+
+export const calculatePrice = (price: number, payment: Payment): number =>
+  price - discount(price, discountPercents[payment] ?? 0);
+```
+
+支払い方法ごとの割引率は、`discountPercents`というオブジェクトにまとめました。割引の無い現金は書かず、`discountPercents`に無い支払い方法は`?? 0`で0%として計算します。テストから割引率を確かめられるように、`discountPercents`も`export`しました。テストの他に`discountPercents`を使うのは`calculatePrice`だけです。
+
+テストは2つ書きました。電子マネーなら2%引きになり、現金なら割引しないことを確かめます。
+
+```ts
+// price.test.ts
+import { expect, test } from "vitest";
+import { discountPercents } from "./price";
+
+test("電子マネーで払うと、2%引きになる", () => {
+  expect(discountPercents["e-money"]).toBe(2);
+});
+
+test("現金で払うと、割引しない", () => {
+  expect(discountPercents.cash).toBeUndefined();
+});
+```
+
+2つとも通ります。
+
+次に、QRコード決済を足す準備として、`discountPercents`の型を`Record<Payment, number>`に変えました。`Record<Payment, number>`は、すべての支払い方法を書かないと型チェックでエラーになる型です。書き忘れに気づけるようになります。まずは割引の無い現金に0%と書いておきます。
+
+```ts
+// price.ts
+import { discount } from "./discount";
+
+export type Payment = "cash" | "e-money";
+
+export const discountPercents: Record<Payment, number> = {
+  cash: 0,
+  "e-money": 2,
+};
+
+export const calculatePrice = (price: number, payment: Payment): number =>
+  price - discount(price, discountPercents[payment]);
+```
+
+ここで`discountPercents`を変更しましたが、現金の割引率は**変わらず0%です**。つまり150円のお茶は150円のままです。**何も変わっていません**。型チェックも通ります。ところがテストを流すと、現金のテストが落ちます。
+
+```text
+× 現金で払うと、割引しない
+AssertionError: expected +0 to be undefined
+```
+
+(`+0`は0のことです。)
+
+このテストは、何が壊れたことを知らせたのでしょうか。
+
+## 振る舞いが正しいのに落ちる失敗を、偽陽性と呼ぶ
+
+『単体テストの考え方/使い方』は4.1.2節の「2本目の柱：リファクタリングへの耐性」で、この失敗に名前を付けています。まず、リファクタリングを次のように定義しています。
+
+> 既存のコードの観察可能な振る舞い（observable behavior）を変えることなく、そのコードを変更すること
+
+「観察可能な振る舞い」は呼び出す側が使う結果のことで、`calculatePrice`なら値段です。型を変えて現金を書き足しても値段は変わらないので、先程の変更はリファクタリングです。そのうえで書籍は「偽陽性」(false positive)を次のように定義しています。
+
+> テスト対象のコードが実際には意図通りの振る舞いをしているのにもかかわらず、テストが失敗すること
+
+書籍は偽陽性を「嘘の警告」とも呼び、通常はリファクタリングした時に起こると書いています。偽陽性が生まれにくい性質を「リファクタリングへの耐性」と書籍では呼んでおり、書籍はこれを良い単体テストの2本目の柱にしています。(4本の柱は別の記事で書きます。)
+
+テストの必要性を考えた記事「[プロジェクトを成長させたいならテストを書こう](/posts/unit-tests-for-sustainable-growth)」で「間違った理由で、頻繁に失敗するテスト」は質の低いテストであり、作成する意味がないと書きました。この「間違った理由で失敗」というのが偽陽性にあたると考えられます。
+
+(ちなみに偽陽性という言葉はメッチャ混乱しませんか。そんな時はインフルエンザの検査を思い出しましょう。検査で陽性と出たら「インフルエンザにかかっている」という結果です。陽性は良い知らせではなく、悪いものが見つかったという知らせです。ところが検査は、実際にはかかっていないのに陽性と出ることがあります。これが偽陽性です。テストも同じで、テストが落ちることが陽性、つまり「壊れている」という知らせです。実際には壊れていないのにテストが落ちるのが偽陽性というわけです。)
+
+では、偽陽性はなぜ困るのでしょうか。書籍によれば、偽陽性に注意を払わなくてはならないのは、偽陽性によって「テストを実施すること自体の意味が損なわれてしまう」からです。テストで成し遂げたいのは、プロジェクトの成長を持続可能にすることでした。書籍は同じ4.1.2節で、偽陽性が次の2つを引き起こすと書いています。
+
+1. 正当な理由のない失敗が続くと、開発者は慣れて、正当な失敗まで無視するようになる。その結果、問題のあるコードが本番環境に持ち込まれる
+2. 正当な振る舞いなのに頻繁に失敗すると、テストへの信頼が失われ、テストをセーフティ・ネットとして見られなくなる。コードの変更をできるだけしないことが、退行を防ぐ最善の手段だと考えられるようになり、リファクタリングが敬遠される
+
+(退行は、コードを変えた後に、それまで動いていた機能が動かなくなることです。セーフティ・ネットは、退行が起きた時に落ちて知らせてくれるテストのことです。)
+
+先程のテストの失敗が知らせたのは、「`discountPercents`に現金の割引率が存在する」ことだけです。期待していたのはundefinedです（以下テスト再掲）
+
+```ts
+test("電子マネーで払うと、2%引きになる", () => {
+  expect(discountPercents["e-money"]).toBe(2);
+});
+
+test("現金で払うと、割引しない", () => {
+  expect(discountPercents.cash).toBeUndefined();
+});
+```
+
+値段が正しいかどうかは教えてくれません。こうした失敗が続くと、落ちるたびにコードを読んで値段を確かめることになり、やがてテストの失敗を無視するようになると考えています。
+
+## テストがコードの中身を確かめると、偽陽性が起きる
+
+では、何が偽陽性を生むのでしょうか。書籍は4.1.3節の「何が偽陽性（false positive）を引き起こすのか？」で、テスト・コードがプロダクション・コードと密接に結び付くほど、嘘の警告が増えると書いています。
+
+自販機のテストを思い出してください。`discountPercents`は`calculatePrice`の中で使われています。最初は`discountPercents`に現金の項目はありませんでした。その後、リファクタリングにより現金の割引率は「0%」になりました。`calculatePrice`の戻り値は変わりませんが、中で使う`discountPercents`が変わったのでテストが落ちたのです。
+
+`calculatePrice`の中の`discountPercents`を「実装の詳細」と呼びます。書籍は5.2節の「観察可能な振る舞い（observable behavior）と実装の詳細（implementation detail）」で、2つの見分け方を詳しく説明しています。見分け方は別の記事で書きます。
+
+リファクタリングは振る舞いを変えずに中身を変えることです。そのため中身を確かめるテストはリファクタリングのたびに落ちやすいのです。
+
+## 偽陽性を避けるために最終的な結果を確かめる。それならリファクタリングは落ちない
+
+実装の詳細をテストすることが偽陽性を生むなら、何を確かめれば良いのでしょうか。書籍は4.1.4節の「実装の詳細ではなく、最終的な結果を確認する」で、リファクタリングへの耐性を備える方法を1つだけ挙げています。それはテストを、テスト対象の内部のコードから切り離すことです。
+
+確かめるのは最終的な結果です。`calculatePrice`なら、最終的な結果は値段です。テストを直してみましょう。
+
+```ts
+// price.test.ts
+import { expect, test } from "vitest";
+import { calculatePrice } from "./price";
+
+test("電子マネーで払うと、150円のお茶が147円になる", () => {
+  expect(calculatePrice(150, "e-money")).toBe(147);
+});
+
+test("現金で払うと、150円のお茶は150円のまま", () => {
+  expect(calculatePrice(150, "cash")).toBe(150);
+});
+```
+
+テストが`discountPercents`を参照しなくなったので、`export`も外します。書籍は11.2節の「プライベートな状態の公開」で、「テストのためにプライベートなAPIを公開してはなりません」と書いています。今までテストのためだけに`export`していた`discountPercents`はこのルールに反していたのです。
+
+```ts
+// price.ts
+import { discount } from "./discount";
+
+export type Payment = "cash" | "e-money";
+
+// exportをやめる
+const discountPercents: Record<Payment, number> = { cash: 0, "e-money": 2 };
+
+// 公開するのはcalculatePriceだけで良い
+export const calculatePrice = (price: number, payment: Payment): number =>
+  price - discount(price, discountPercents[payment]);
+```
+
+このコードに違和感を覚える場合は、次のように書いてみればその違和感もなくなると思います。普通次のようなコードを書いているときに`discountPercents`だけをテストしたいとは思いませんよね。
+
+```ts
+// price.ts
+import { discount } from "./discount";
+
+export type Payment = "cash" | "e-money";
+
+export const calculatePrice = (price: number, payment: Payment): number => {
+  const discountPercents: Record<Payment, number> = { cash: 0, "e-money": 2 };
+
+  return price - discount(price, discountPercents[payment]);
+};
+```
+
+このテストは`discountPercents`の型を変える前のコードでも、変えた後のコードでも通ります。`discountPercents`に何をどう書いているかをテストしていないからです。
+
+その代わり、値段を間違えると落ちます。例えば、`discountPercents`に`cash: 2`と書いてしまうと、次のように落ちます。
+
+```text
+× 現金で払うと、150円のお茶は150円のまま
+AssertionError: expected 147 to be 150 // Object.is equality
+```
+
+中身を確かめるテストは「`discountPercents`に現金が書いてある」と知らせました。対して値段を確かめるテストは「150円のはずが147円になった」と、利用者から見える部分で何がおかしいかを知らせてくれます。
+
+2つのテストの違いを図にすると、次のようになります。中間を見ると壊れやすく最後の出力だけ見るとリファクタリングの耐性があるテストになります。
+
+```mermaid
+flowchart LR
+  accTitle: 中身を確かめるテストと結果を確かめるテストの違い
+  subgraph calc[calculatePrice]
+    A[支払い方法を受け取る] --> B[discountPercentsを読む] --> C[値段を返す]
+  end
+  T1[中身を確かめるテスト] -. 現金はdiscountPercentsに無いか？ .-> B
+  T2[結果を確かめるテスト] -. 値段は正しいか？ .-> C
+```
+
+書籍によれば、最終的な結果を確かめるテストが落ちるのは、呼び出す側に影響する振る舞いの変化があった時です。テストは「何を返すか」を確かめ、「どうやって返すか」はコードに任せるのが良いと考えています。
+
+## 文言を直すと落ちるテストも、確かめたいもの以外に結び付いている
+
+ここまでは、リファクタリングで落ちるテストを扱いました。間違った理由で落ちるのは、リファクタリングの時だけではありません。単体テストの目的を扱った記事では、表示する料金の計算を確かめるテストが、計算は正しいのに、画面の文言を直しただけで落ちる話をしました。コードにすると次のようになります。値段に「円」を付けて表示する`priceLabel`と、そのテストです。
+
+```ts
+// price-label.ts
+import { calculatePrice, type Payment } from "./price";
+
+export const priceLabel = (price: number, payment: Payment): string =>
+  `${calculatePrice(price, payment)}円`;
+```
+
+```ts
+// price-label.test.ts
+import { expect, test } from "vitest";
+import { priceLabel } from "./price-label";
+
+test("電子マネーで払うと、150円のお茶が147円になる", () => {
+  expect(priceLabel(150, "e-money")).toBe("147円");
+});
+
+test("現金で払うと、150円のお茶は150円のまま", () => {
+  expect(priceLabel(150, "cash")).toBe("150円");
+});
+```
+
+表示を「お支払いは147円です」の形に直します。
+
+```ts
+// price-label.ts
+import { calculatePrice, type Payment } from "./price";
+
+export const priceLabel = (price: number, payment: Payment): string =>
+  `お支払いは${calculatePrice(price, payment)}円です`;
+```
+
+値段は正しいままですが、テストは2つとも落ちます。
+
+```text
+× 電子マネーで払うと、150円のお茶が147円になる
+AssertionError: expected 'お支払いは147円です' to be '147円' // Object.is equality
+× 現金で払うと、150円のお茶は150円のまま
+AssertionError: expected 'お支払いは150円です' to be '150円' // Object.is equality
+```
+
+文言を直すと、画面に出るものが変わります。書籍の定義に当てはめると、これはリファクタリングではありません。
+
+ここからは私の見解です。この2つのテストは間違った理由で落ちたと考えています。テストの名前が確かめると言っているのは値段で、`calculatePrice`が出す値段は変わっていないからです。
+
+『ソフトウェアテスト徹底指南書』の20.2節の「偽陽性の問題」によれば、偽陽性は「バグがないのにテスト失敗と判断する」問題です。Googleのソフトウェア開発の進め方をまとめた『Software Engineering at Google』の第12章「Unit Testing」の「Preventing Brittle Tests」によれば、壊れやすいテストは本当のバグを入れていない、関係の無い変更で落ちるテストです。どちらの言葉にも、この2つのテストは当てはまります。
+
+ではどうすればよいのか。確かめる部分を分けてみます。`calculatePrice`と`priceLabel`でテストを分けます。値段は`calculatePrice`のテストに任せます。`priceLabel`のテストは表示だけを確かめる1つにし、名前も表示のことにします。
+
+```ts
+// price-label.test.ts
+import { expect, test } from "vitest";
+import { priceLabel } from "./price-label";
+
+test("値段は「150円」と表示する", () => {
+  expect(priceLabel(150, "cash")).toBe("150円");
+});
+```
+
+文言を直すと、このテストも落ちます。
+
+```text
+× 値段は「150円」と表示する
+AssertionError: expected 'お支払いは150円です' to be '150円' // Object.is equality
+```
+
+ただし落ちるのは1つだけで、`calculatePrice`のテストは落ちません。`priceLabel`のテストが確かめているのは日本語を含む表示で、その表示が変わったのですから、これは正しい理由で落ちています。期待する文字列を新しい文言に修正する必要があります。
+
+テストが落ちた時に「このテストが確かめたいものが変わったか」を問うことで、落ちた理由が正しいか、を見分けられると考えています。
+
+## よくある誤解と限界
+
+### `discountPercents`が変わったのだから、テストが落ちるのは当然では？
+
+これは実は正しいといえる場面があるのがややこしいところです。
+
+もし`discountPercents`を`calculatePrice`とそのテスト以外の他のコードでも使っているなら、そのとおりです。書籍は11.2節で、テストのために公開したものと、開発者の意思で公開したものを分けています。開発者の意思で公開して、他のオブジェクトも使えるようにしたものは、観察可能な振る舞いの一部になるとしています。
+
+観察可能な`discountPercents`の戻り値はいわば契約です。他の関数はその戻り値を期待しているわけです。さっきみたいに`discountPercents`をテストしない場合、知らずに振る舞いが変わり使っているところが壊れ始めます。型を変えて現金を書き足した先程の変更は振る舞いが変わるのでリファクタリングではありません。テストが落ちるのは正しい理由といえます。
+
+記事の始めに書いたコードでは、`discountPercents`をテストのためだけに`export`していて、テストの他に使うのは`calculatePrice`だけでした。同じ11.2節では、まずプロダクション・コードでクラスが呼び出す側からどう使われているかを見るべきだと書いています。`export`しているかではなく、テストの他に`price.ts`の外から使うコードがあるかで、落ちた理由が正しいかを見分けられると考えています。
+
+### 結果を確かめれば、偽陽性はなくなるのか？
+
+なくなりはしません。書籍は4.1.4節で、観察可能な振る舞いを確かめるテストは偽陽性を「（仮にあったとしても）滅多に」生まないと書いています。例えば、テスト対象のメソッドに引数を足すと、書籍のC#の例ではテストがコンパイル・エラーで落ちます。コンパイル・エラーはコードを動かす前にコンパイラが出すエラーで、TypeScriptなら型チェックのエラーにあたります。書籍はこれも技術的には偽陽性だとしています。なぜなら、テストの失敗=振る舞いの変化ではないからです。とはいっても、エラーに従って直す、つまり引数を追加する簡単なお仕事なので調査や修正に時間はかかりません。
+
+書籍によれば、対処が簡単ではないのは、コンパイル・エラーにならない偽陽性です。本当のバグと区別が付きにくく、調べるのに時間がかかります。
+
+### 偽陽性と偽陰性の呼び方が、逆になっている記事がある
+
+書籍は偽陽性の逆、つまり壊れているのにテストが通ることを「偽陰性」(false negative)と呼んでいます。(偽陰性は別の記事で書きます。)
+
+Kent C. Doddsの記事「[Testing Implementation Details](https://kentcdodds.com/blog/testing-implementation-details)」は、リファクタリングで落ちるテストを"false negative"(偽陰性)と呼んでいます。テストが通ることを"positive"と数えているためです。書籍の定義では、テストが落ちることが陽性にあたります。この記事は書籍の呼び方を使っています。他の記事を読む時は、どちらを陽性と数えているかを確かめてください。
+
+## まとめ
+
+この記事のポイントは次のとおりです。
+
+- 振る舞いが正しいのにテストが落ちる失敗を、偽陽性と呼びます。偽陽性が続くと、正当な失敗まで無視され、リファクタリングも敬遠されるようになります。
+- 偽陽性は、テストがコードの中身や表示の文言のような、確かめたいこと以外に結び付くと起きます。最終的な結果を確かめるテストでは滅多に起きません。
+
+テストが落ちた時は、次の5つの手順で、落ちた理由が正しいかを確かめます。
+
+1. テストの名前から、確かめたいことを読む
+2. 確かめたいことが変わったかを見る
+   - 変わったなら、正しい理由です。コードかテストを直します。
+3. 変わっていないのに落ちたなら、テストが確かめたいこと以外に結び付いていないかを見る
+   - 例えば、テストのために`export`した`discountPercents`のようなコードの中身や、表示の文言です。
+4. 結び付いていれば、最終的な結果を確かめる形に書き直す（記事の中盤にあった、2つのテストの違いを表した図を見てください）
+5. 確かめたいものが2つあるなら、テストを分けます。
+
+## 次に読む
+
+- [プロジェクトを成長させたいならテストを書こう](/posts/unit-tests-for-sustainable-growth)
+  - 単体テストの目的と、質の悪いテストの3つの症状
+- [リンク: 壊れているのに通るテストは、わざと壊して見つけよう]
+  - 質の悪いテストの2つ目。壊れているのに通るテスト(偽陰性)
+- [リンク: 観察可能な振る舞いと実装の詳細]
+  - 確かめる結果と、確かめない中身の見分け方
+- [リンク: 良い単体テストの4本の柱]
+  - テストの良し悪しを、4本の柱で評価する
+
+## 参考文献
+
+- Vladimir Khorikov著、須田智之訳『単体テストの考え方/使い方』マイナビ出版。4.1.2節、4.1.3節、4.1.4節、5.2節、11.2節
+- 井芹洋輝『ソフトウェアテスト徹底指南書 ～開発の高品質と高スピードを両立させる実践アプローチ』技術評論社。20.2節
+- Titus Winters, Tom Manshreck, Hyrum Wright編『Software Engineering at Google』O'Reilly Media。第12章「[Unit Testing](https://abseil.io/resources/swe-book/html/ch12.html)」(Erik Kuefler著)(2026-12-14参照)
+- Kent C. Dodds「[Testing Implementation Details](https://kentcdodds.com/blog/testing-implementation-details)」(2026-12-12参照)
