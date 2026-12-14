@@ -42,6 +42,8 @@ async function findViolations(page: Page) {
 }
 
 test("サイト内のページに WCAG 2.2 AA の違反がない", async ({ page }) => {
+  // 既定の30秒のままにしないのは、全ページを1つのテストで回すので、記事とタグが増えると回し終える前に時間切れになるから
+  test.setTimeout(120_000);
   const paths = await collectPaths(page);
   for (const path of paths) {
     await test.step(path, async () => {
