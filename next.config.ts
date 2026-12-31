@@ -16,6 +16,11 @@ const nextConfig: NextConfig = {
     turbopackRustReactCompiler: true, // https://nextjs.org/blog/next-16-3
     useOffline: true, // https://nextjs.org/blog/next-16-3
   },
+  cacheLife: {
+    // 原稿（content/）だけから作る結果は、デプロイしないと変わらない。
+    // デプロイすれば前の結果は使われないので、時間では作り直さない
+    content: { revalidate: Infinity, expire: Infinity },
+  },
   async redirects() {
     //
     return [

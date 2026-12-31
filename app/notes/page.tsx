@@ -6,6 +6,7 @@ import { css } from "../../styled-system/css";
 import { NoteCard } from "../_components/note-card";
 import { PageContainer } from "../_components/page-container";
 import { PageHeader } from "../_components/page-header";
+import { cacheLife } from "next/cache";
 
 const { getAllPosts, getPost } = createNoteReader(path.join(process.cwd(), "content", "notes"));
 
@@ -28,6 +29,7 @@ export async function generateMetadata(
 
 export default async function Page() {
   "use cache";
+  cacheLife("content");
 
   const list = await getAllPosts();
   const notes = await Promise.all(

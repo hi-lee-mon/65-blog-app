@@ -10,6 +10,7 @@ import { PageContainer } from "./_components/page-container";
 import { PostCard } from "./_components/post-card";
 import Image from "next/image";
 import avatar from "./_assets/avatar.png";
+import { cacheLife } from "next/cache";
 
 const LATEST_COUNT = 3;
 const postReader = createPostReader(path.join(process.cwd(), "content"));
@@ -22,6 +23,7 @@ export const metadata: Metadata = {
 
 export default async function Home() {
   "use cache";
+  cacheLife("content");
 
   const posts = (await postReader.getAllPosts()).slice(0, LATEST_COUNT);
   const latestNotes = (await noteReader.getAllPosts()).slice(0, LATEST_COUNT);

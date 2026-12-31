@@ -2,6 +2,7 @@ import path from "node:path";
 import { ImageResponse } from "next/og";
 import { notFound } from "next/navigation";
 import { createPostReader } from "../../../lib/createPostReader";
+import { cacheLife } from "next/cache";
 
 const { getAllSlugs, getPost } = createPostReader(path.join(process.cwd(), "content"));
 
@@ -16,6 +17,7 @@ export async function generateStaticParams() {
 
 async function getFrontmatter(slug: string) {
   "use cache";
+  cacheLife("content");
   // use cacheが記録できるのはオブジェクトや文字列、数、配列のような中身がデータのものだけ
   // Imageの戻り値は記録できない。
   const post = await getPost(slug);

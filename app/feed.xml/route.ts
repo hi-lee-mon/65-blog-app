@@ -2,12 +2,14 @@ import path from "node:path";
 import { buildRssFeed } from "./buildRssFeed";
 import { createPostReader } from "../../lib/createPostReader";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "../../lib/siteMetadata";
+import { cacheLife } from "next/cache";
 
 const FEED_ITEM_LIMIT = 20;
 const postReader = createPostReader(path.join(process.cwd(), "content"));
 
 async function getFeedXml() {
   "use cache";
+  cacheLife("content");
 
   const posts = await postReader.getAllPosts();
 

@@ -7,6 +7,7 @@ import { css } from "../../../styled-system/css";
 import { PostCard } from "../../_components/post-card";
 import { PageContainer } from "../../_components/page-container";
 import { PageHeader } from "../../_components/page-header";
+import { cacheLife } from "next/cache";
 
 const { getAllTags, getPostsByTag } = createPostReader(path.join(process.cwd(), "content"));
 
@@ -41,6 +42,7 @@ export async function generateMetadata(
 
 export default async function Page({ params }: PageProps<"/tags/[tag]">) {
   "use cache";
+  cacheLife("content");
 
   const { tag } = await params;
   const posts = await getPostsByTag(tag);

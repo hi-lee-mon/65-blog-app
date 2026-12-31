@@ -9,6 +9,7 @@ import { Breadcrumb } from "../../_components/breadcrumb";
 import { PageContainer } from "../../_components/page-container";
 import { linkStyle } from "../../_components/style/link";
 import { prose } from "../../_components/style/prose";
+import { cacheLife } from "next/cache";
 
 const toc = css({
   // タイトルと日付の組（間は 16）とは別の塊に見えるよう、記事の頭の gap 16 に足して 32 あける
@@ -46,6 +47,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/posts/[slug]">): Promise<Metadata> {
   "use cache";
+  cacheLife("content");
 
   const { slug } = await params;
   const post = await getPost(slug);
@@ -67,6 +69,7 @@ export async function generateMetadata({ params }: PageProps<"/posts/[slug]">): 
 
 export default async function Page({ params }: PageProps<"/posts/[slug]">) {
   "use cache";
+  cacheLife("content");
 
   const { slug } = await params;
   const post = await getPost(slug);
