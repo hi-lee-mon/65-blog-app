@@ -1,7 +1,13 @@
 import type { NextConfig } from "next";
+import { createPostListReader } from "./lib/createPostListReader";
 
 const CONTENT_SECURITY_POLICY =
   "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'";
+
+// 一覧のどれとも一致しない1区切りの文字列に一致する
+function noneOf(names: string[]) {
+  return `((?!(?:${names.join("|")})$)[^/]+)`;
+}
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
@@ -30,7 +36,32 @@ const nextConfig: NextConfig = {
         destination: "https://www.65banseki.dev/:path*",
         permanent: true, // 308（恒久的な転送）にする
       },
+      // VercelからCloudflareへ移行するためにrewrites設定
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "65banseki\\.dev" }],
+        destination: "https://www.65banseki.dev/:path*",
+        permanent: true,
+      },
     ];
+  },
+  // VercelからCloudflareへ移行するためにrewrites設定
+  async rewrites() {
+    // 開発サーバーは起動時に一度しか読まないので、書き足した記事が 404 になってしまう
+    if (process.env.NODE_ENV === "development") return [];
+
+    const { getAllSlugs, getAllTags } = createPostListReader("content");
+    const [slugs, tags] = await Promise.all([getAllSlugs(), getAllTags()]);
+    return {
+      // Cloudflare Workers では、ビルドで作っていないページを描画できない。
+      // 原稿にない記事とタグは描画させず、ビルドで作った 404 ページを返す
+      beforeFiles: [
+        { source: `/posts/:slug${noneOf(slugs)}`, destination: "/_not-found" },
+        { source: `/tags/:tag${noneOf(tags)}`, destination: "/_not-found" },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
   },
   async headers() {
     return [

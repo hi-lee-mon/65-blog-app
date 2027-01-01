@@ -37,3 +37,7 @@ storybook-static/
 test-results/
 playwright-report/
 .playwright-mcp
+
+# OpenNext のビルドの出力と、wrangler が手元で動かすときの作業ファイル
+.open-next/
+.wrangler/
