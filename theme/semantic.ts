@@ -2,6 +2,7 @@ import { defineSemanticTokens } from "@pandacss/dev";
 
 export const semanticTokens = defineSemanticTokens({
   colors: {
+    // 背景色
     bg: {
       // 真っ白だと画面がまぶしく、白い面（コード）との差も付けられないので、わずかに灰色へ寄せる。
       // パレットには white と gray.50 の間の色がないため、ここだけ値を直接書く
@@ -10,7 +11,12 @@ export const semanticTokens = defineSemanticTokens({
       // 明るい表示を灰色にしないのは、Shiki のテーマの文字色が白い背景に合わせて作られており、
       // 灰色の上ではコメントの色のコントラストが 4.5:1 を割るから
       surface: {
-        value: { base: "{colors.white}", _dark: "{colors.gray.900}" },
+        DEFAULT: {
+          value: { base: "{colors.white}", _dark: "{colors.gray.900}" },
+        },
+        hover: {
+          value: { base: "{colors.gray.100}", _dark: "{colors.gray.900}" },
+        },
       },
     },
     // foreground(背景の上に載っている文字のこと)
@@ -23,7 +29,12 @@ export const semanticTokens = defineSemanticTokens({
         value: { base: "{colors.gray.600}", _dark: "{colors.gray.400}" },
       },
       link: {
-        value: { base: "{colors.blue.800}", _dark: "{colors.blue.300}" },
+        DEFAULT: {
+          value: { base: "{colors.blue.800}", _dark: "{colors.blue.300}" },
+        },
+        hover: {
+          value: { base: "{colors.blue.800}", _dark: "{colors.blue.300}" },
+        },
       },
     },
     border: {
@@ -33,6 +44,7 @@ export const semanticTokens = defineSemanticTokens({
       subtle: {
         value: { base: "{colors.gray.200}", _dark: "{colors.gray.800}" },
       },
+      hover: {},
     },
   },
 });

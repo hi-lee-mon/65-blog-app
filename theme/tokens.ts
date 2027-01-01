@@ -96,5 +96,6 @@ export const tokens = defineTokens({
   },
   borderWidths: {
     1: { value: "1px" },
+    2: { value: "2px" },
   },
 });

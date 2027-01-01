@@ -6,5 +6,8 @@ export const linkStyleRaw = css.raw({
   textDecoration: "underline",
   // 既定の位置だと、下線が「ぐ」「ょ」などの下端に触れて読みにくい
   textUnderlineOffset: "[0.2em]",
+  _hover: {
+    textDecorationThickness: "[0.2em]",
+  },
 });
 export const linkStyle = css(linkStyleRaw);
