@@ -68,7 +68,7 @@ Vercel の Hobby プランが 2027-01-15 まで止まっており、`https://www
 - **`/release` スキルの前提がずれる。** `main` にマージしても Cloudflare には出ない。本番に出すには `bun run dp` が要る
 - **PR #1318 が取り込まれたら、`rewrites` を消せるかを見直す。** `createPostListReader.ts` は `createPostReader.ts` も使うので、残す
 
-- **`.env.cloudflare` の誤りは、ビルドでは気づけない。** ファイル名の末尾に空白が入っていて解析が動かず、次に `CF_WEB_ANALYTICS_TOKEN` へ API トークンを入れて本番の HTML に公開してしまった（トークンは無効化した）。値の形をデプロイの前に検査する仕組みは、まだない
+- **`.env.cloudflare` の誤りは、ビルドでは気づけない。** ファイル名の末尾に空白が入っていて解析が動かず、次に `CF_WEB_ANALYTICS_TOKEN` へ API トークンを入れて本番の HTML に公開してしまった（トークンは無効化した）。このあと、値の形をデプロイの前に検査するようにした（ADR `20270101-1936-check-analytics-env-before-deploy.md`）
 
 ## 未確認のこと
 

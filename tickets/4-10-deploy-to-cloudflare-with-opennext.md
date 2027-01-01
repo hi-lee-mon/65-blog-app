@@ -1226,7 +1226,7 @@ export default nextConfig;
 - [ ] Cloudflare の Web Analytics と Umami の両方に、自分のアクセスが1回ずつ記録された（2つとも送信の成功は確かめた。管理画面での記録は未確認のまま、本人が了承してコミットした）
 - [x] いちばん長い記事を開いても、Metrics に「Exceeded CPU limit」が出ていない
 - [x] `.env.cloudflare` が `git status` に出てこない
-- [ ] 静的検証とテストが通り、push している（lint と型検査は通った。axe の検査と push はコミットのあと）
+- [x] 静的検証とテストが通り、push している
 
 ## この回で理解したこと
 
